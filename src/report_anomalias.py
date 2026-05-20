@@ -123,7 +123,8 @@ def generar_html_anomalias(df: pd.DataFrame, zonas: list[dict], output_path: Pat
             continue
         clusters = sorted(clusters, key=lambda c: int(c.get("tiempo_total_seg", 0)), reverse=True)
         rows = []
-        for c in clusters:
+        cond_slug = conductor.replace(" ", "_")
+        for ci, c in enumerate(clusters):
             preview = preview_cell_html(c.get("lat"), c.get("lon"))
             # Severity by visits + accumulated time in unknown place.
             visitas = int(c.get("visitas", 0))
@@ -134,9 +135,42 @@ def generar_html_anomalias(df: pd.DataFrame, zonas: list[dict], output_path: Pat
                 row_cls = "row-alta"
             else:
                 row_cls = "row-media"
+
+            det_id = f"det-{cond_slug}-{ci}"
+            visitas_rows = []
+            for v in c.get("detalle_visitas", []):
+                if v["lat"] is not None and v["lon"] is not None:
+                    coord_cell = (
+                        f"<a href='https://www.google.com/maps?q={v['lat']:.6f},{v['lon']:.6f}' "
+                        f"target='_blank' rel='noopener'>{v['lat']:.6f}, {v['lon']:.6f}</a>"
+                    )
+                else:
+                    coord_cell = "-"
+                horario_badge = (
+                    "<span class='badge-fuera'>Fuera horario</span>"
+                    if v["fuera_horario"]
+                    else "<span class='badge-ok'>En horario</span>"
+                )
+                visitas_rows.append(
+                    "<tr>"
+                    f"<td>{v['n']}</td>"
+                    f"<td>{v['inicio']}</td>"
+                    f"<td>{v['fin']}</td>"
+                    f"<td>{v['duracion']}</td>"
+                    f"<td>{horario_badge}</td>"
+                    f"<td>{coord_cell}</td>"
+                    "</tr>"
+                )
+            detalle_tbl = (
+                "<table class='visita-tbl'>"
+                "<thead><tr><th>#</th><th>Inicio</th><th>Fin</th><th>Duracion</th>"
+                "<th>Horario</th><th>Coordenada exacta</th></tr></thead>"
+                f"<tbody>{''.join(visitas_rows)}</tbody></table>"
+            )
+
             rows.append(
-                f"<tr class='{row_cls}'>"
-                f"<td>{c['coord']}</td>"
+                f"<tr class='{row_cls} clickable' onclick=\"toggleVisitas('{det_id}', this)\">"
+                f"<td><span class='caret'>▶</span>{c['coord']}</td>"
                 f"<td>{visitas}</td>"
                 f"<td>{c['visitas_fuera_horario']}</td>"
                 f"<td>{_fmt_horas(tiempo_seg)}</td>"
@@ -144,6 +178,9 @@ def generar_html_anomalias(df: pd.DataFrame, zonas: list[dict], output_path: Pat
                 f"<td>{c['primera_visita']}</td>"
                 f"<td>{c['ultima_visita']}</td>"
                 f"<td>{preview}</td>"
+                "</tr>"
+                f"<tr id='{det_id}' class='visita-detalle' style='display:none'>"
+                f"<td colspan='8'>{detalle_tbl}</td>"
                 "</tr>"
             )
         clusters_html.append(
@@ -510,6 +547,33 @@ tbody tr:hover td {{ background: #f8fafc; }}
 .row-crit td:first-child {{ padding-left: 11px; }}
 .row-alta td:first-child {{ padding-left: 11px; }}
 
+/* ── FILA CLICKEABLE + DETALLE DE VISITAS ── */
+tr.clickable {{ cursor: pointer; }}
+tr.clickable:hover td {{ background: #f1f5f9; }}
+.caret {{
+    display: inline-block; font-size: 9px; color: var(--slate);
+    margin-right: 7px; transition: transform .15s;
+}}
+tr.clickable.open .caret {{ transform: rotate(90deg); }}
+.visita-detalle > td {{ padding: 0 !important; background: #fbfcfe; }}
+.visita-tbl {{ width: 100%; border-collapse: collapse; }}
+.visita-tbl th, .visita-tbl td {{
+    font-size: 11px; padding: 5px 12px;
+    border-bottom: 1px solid var(--border); text-align: left;
+}}
+.visita-tbl thead th {{ background: #eef2f7; color: var(--slate); font-weight: 600; }}
+.visita-tbl tbody tr:last-child td {{ border-bottom: none; }}
+.visita-tbl a {{ color: var(--blue); text-decoration: none; }}
+.visita-tbl a:hover {{ text-decoration: underline; }}
+.badge-fuera {{
+    background: #fee2e2; color: #b91c1c; padding: 1px 7px;
+    border-radius: 4px; font-size: 9.5px; font-weight: 700;
+}}
+.badge-ok {{
+    background: #dcfce7; color: #166534; padding: 1px 7px;
+    border-radius: 4px; font-size: 9.5px; font-weight: 700;
+}}
+
 /* ── HEATMAP ── */
 .heat-legend {{ display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 14px 0; }}
 .swatch {{ padding: 3px 9px; border-radius: 5px; font-size: 10.5px; font-weight: 600; }}
@@ -637,6 +701,16 @@ details summary::-webkit-details-marker {{ display: none; }}
 </div>
 
 </main>
+
+<script>
+function toggleVisitas(id, row) {{
+    var r = document.getElementById(id);
+    if (!r) return;
+    var show = (r.style.display === 'none' || !r.style.display);
+    r.style.display = show ? 'table-row' : 'none';
+    if (row) row.classList.toggle('open', show);
+}}
+</script>
 
 </body>
 </html>
