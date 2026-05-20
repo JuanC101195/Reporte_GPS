@@ -214,8 +214,26 @@ def _cluster_desconocidos(df_anomalias: pd.DataFrame, conductor: str) -> list[di
     for c in clusters_raw:
         sub = data.loc[c["indices"]].copy()
         sub["inicio_dt"] = parse_dates(sub["Comienzo"])
+        sub["fin_dt"] = parse_dates(sub["Fin"]) if "Fin" in sub.columns else pd.NaT
+        sub = sub.sort_values("inicio_dt", na_position="last")
         coord = f"{c['centroid_lat']:.6f}, {c['centroid_lon']:.6f}"
         zona, dist = zona_referencia_mas_cercana(c["centroid_lat"], c["centroid_lon"], ZONAS_CONOCIDAS)
+
+        detalle_visitas = []
+        for n, (_, fila) in enumerate(sub.iterrows(), start=1):
+            ini = fila["inicio_dt"]
+            fin = fila["fin_dt"]
+            detalle_visitas.append(
+                {
+                    "n": n,
+                    "inicio": ini.strftime("%d-%m-%Y %H:%M") if pd.notna(ini) else "-",
+                    "fin": fin.strftime("%d-%m-%Y %H:%M") if pd.notna(fin) else "-",
+                    "duracion": _fmt_horas(int(fila.get("duracion_seg", 0) or 0)),
+                    "fuera_horario": bool(fila.get("fuera_horario", False)),
+                    "lat": float(fila["lat"]) if pd.notna(fila.get("lat")) else None,
+                    "lon": float(fila["lon"]) if pd.notna(fila.get("lon")) else None,
+                }
+            )
 
         result.append(
             {
@@ -231,6 +249,7 @@ def _cluster_desconocidos(df_anomalias: pd.DataFrame, conductor: str) -> list[di
                 "ultima_visita": sub["inicio_dt"].max().strftime("%d-%m-%Y %H:%M") if sub["inicio_dt"].notna().any() else "-",
                 "zona_ref_nombre": zona["nombre"] if zona else "-",
                 "zona_ref_dist_m": dist if dist is not None else "-",
+                "detalle_visitas": detalle_visitas,
             }
         )
 
