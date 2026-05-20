@@ -72,6 +72,22 @@ class TestLoadExcel:
         assert df.iloc[0]["Conductor"] == "XYZ99Z"
 
 
+    def test_maps_columns_with_collapsed_spaces(self, tmp_path):
+        # GPS export where header spaces were stripped (e.g. "Posiciondeparada").
+        path = tmp_path / "nospace.xlsx"
+        df_in = pd.DataFrame(
+            [["Detenido", "ABC12A", "10-04-2026 09:00:00", "10-04-2026 09:30:00",
+              "30min 0s", "Juan", "10.37, -75.47"]],
+            columns=[
+                "Estado", "Placa", "Comienzo", "Fin", "Duracion",
+                "Conductor", "Posiciondeparada",
+            ],
+        )
+        df_in.to_excel(path, index=False)
+        df = load_excel(path)
+        assert df.iloc[0]["Posicion"] == "10.37, -75.47"
+
+
 class TestLoadCsv:
     def test_aliases_normalized(self, aliased_csv):
         df = load_csv(aliased_csv)
