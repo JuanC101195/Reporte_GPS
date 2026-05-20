@@ -69,7 +69,19 @@ if (-not $SoloLocal) {
     }
     $branchActual = git branch --show-current
     if ($branchActual -ne "main") {
-        Fail "Estas en '$branchActual'. Cambiate a main antes: git checkout main"
+        # Auto-rescate: si quedaste varado en una rama de publicacion a medias
+        # (sin commits propios sobre main), volver a main solo en vez de abortar.
+        $commitsPropios = git log "main..HEAD" --oneline
+        if (($branchActual -like "docs/actualiza-*") -and (-not $commitsPropios)) {
+            Write-Host "Rama '$branchActual' quedo a medias (sin commits). Volviendo a main y limpiando..." -ForegroundColor Yellow
+            git checkout main | Out-Null
+            git branch -d $branchActual | Out-Null
+            $tmpHuerfano = Join-Path $repo "docs_tmp"
+            if (Test-Path $tmpHuerfano) { Remove-Item $tmpHuerfano -Recurse -Force }
+            $branchActual = "main"
+        } else {
+            Fail "Estas en '$branchActual' (con cambios sin mergear). Cambiate a main antes: git checkout main"
+        }
     }
 }
 
