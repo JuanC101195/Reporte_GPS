@@ -146,25 +146,19 @@ def generar_html_anomalias(df: pd.DataFrame, zonas: list[dict], output_path: Pat
                     )
                 else:
                     coord_cell = "-"
-                horario_badge = (
-                    "<span class='badge-fuera'>Fuera horario</span>"
-                    if v["fuera_horario"]
-                    else "<span class='badge-ok'>En horario</span>"
-                )
                 visitas_rows.append(
                     "<tr>"
                     f"<td>{v['n']}</td>"
                     f"<td>{v['inicio']}</td>"
                     f"<td>{v['fin']}</td>"
                     f"<td>{v['duracion']}</td>"
-                    f"<td>{horario_badge}</td>"
                     f"<td>{coord_cell}</td>"
                     "</tr>"
                 )
             detalle_tbl = (
                 "<table class='visita-tbl'>"
                 "<thead><tr><th>#</th><th>Inicio</th><th>Fin</th><th>Duracion</th>"
-                "<th>Horario</th><th>Coordenada exacta</th></tr></thead>"
+                "<th>Coordenada exacta</th></tr></thead>"
                 f"<tbody>{''.join(visitas_rows)}</tbody></table>"
             )
 
@@ -172,7 +166,6 @@ def generar_html_anomalias(df: pd.DataFrame, zonas: list[dict], output_path: Pat
                 f"<tr class='{row_cls} clickable' onclick=\"toggleVisitas('{det_id}', this)\">"
                 f"<td><span class='caret'>▶</span>{c['coord']}</td>"
                 f"<td>{visitas}</td>"
-                f"<td>{c['visitas_fuera_horario']}</td>"
                 f"<td>{_fmt_horas(tiempo_seg)}</td>"
                 f"<td>{c['zona_ref_dist_m']}m de {c['zona_ref_nombre']}</td>"
                 f"<td>{c['primera_visita']}</td>"
@@ -180,14 +173,14 @@ def generar_html_anomalias(df: pd.DataFrame, zonas: list[dict], output_path: Pat
                 f"<td>{preview}</td>"
                 "</tr>"
                 f"<tr id='{det_id}' class='visita-detalle' style='display:none'>"
-                f"<td colspan='8'>{detalle_tbl}</td>"
+                f"<td colspan='7'>{detalle_tbl}</td>"
                 "</tr>"
             )
         clusters_html.append(
             "<div class='cond-block' id='cond-" + conductor.replace(" ", "_") + "'>"
             f"<div class='cond-name'>👤 {conductor}</div>"
             "<div class='tbl-wrap'>"
-            "<table><thead><tr><th>Coordenada</th><th>Visitas</th><th>Fuera horario</th><th>Tiempo acum.</th><th>Zona ref.</th><th>Primera</th><th>Ultima</th><th>Vista previa</th></tr></thead>"
+            "<table><thead><tr><th>Coordenada</th><th>Visitas</th><th>Tiempo acum.</th><th>Zona ref.</th><th>Primera</th><th>Ultima</th><th>Vista previa</th></tr></thead>"
             f"<tbody>{''.join(rows)}</tbody></table>"
             "</div>"
             "</div>"
@@ -565,14 +558,6 @@ tr.clickable.open .caret {{ transform: rotate(90deg); }}
 .visita-tbl tbody tr:last-child td {{ border-bottom: none; }}
 .visita-tbl a {{ color: var(--blue); text-decoration: none; }}
 .visita-tbl a:hover {{ text-decoration: underline; }}
-.badge-fuera {{
-    background: #fee2e2; color: #b91c1c; padding: 1px 7px;
-    border-radius: 4px; font-size: 9.5px; font-weight: 700;
-}}
-.badge-ok {{
-    background: #dcfce7; color: #166534; padding: 1px 7px;
-    border-radius: 4px; font-size: 9.5px; font-weight: 700;
-}}
 
 /* ── HEATMAP ── */
 .heat-legend {{ display: flex; gap: 8px; flex-wrap: wrap; padding: 12px 14px 0; }}

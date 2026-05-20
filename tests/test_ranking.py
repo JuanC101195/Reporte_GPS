@@ -123,3 +123,23 @@ class TestRankingConductores:
             + malo["horas_fuera_horario"] * WEIGHT_HORAS_FUERA
         )
         assert malo["score"] == pytest.approx(expected, rel=1e-3)
+
+    def test_lugar_frecuente_corto_no_cuenta(self, zonas):
+        # 3 visitas al mismo punto desconocido pero de 10 min c/u (delivery rapido):
+        # >=3 visitas, pero promedio < 45 min -> NO debe contar como lugar frecuente.
+        rows = [
+            {
+                "Estado": "Detenido", "Placa": "RAP777", "Conductor": "Cond Rapido",
+                "Comienzo": f"05-04-2026 {h}:00:00", "Duracion": "10min 0s",
+                "Posicion": "10.5, -75.5", "duracion_seg": 10 * 60, "lat": 10.5, "lon": -75.5,
+            }
+            for h in (10, 12, 14)
+        ]
+        det_c = _clasificar_paradas(pd.DataFrame(rows), zonas)
+        anom = det_c[det_c["es_anomalia"]].copy()
+        clusters = {"Cond Rapido": _cluster_desconocidos(anom, "Cond Rapido")}
+        ranking = ranking_conductores(det_c, anom, clusters)
+        rapido = next(r for r in ranking if r["conductor"] == "Cond Rapido")
+        # El cluster existe con 3 visitas, pero por duracion corta no suma al score.
+        assert clusters["Cond Rapido"][0]["visitas"] == 3
+        assert rapido["lugares_frecuentes"] == 0

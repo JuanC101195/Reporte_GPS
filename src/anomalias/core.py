@@ -25,6 +25,9 @@ HORA_NOCTURNA_FIN = 6
 RADIO_CLUSTER_METROS = 150
 RADIO_ZONA_CONOCIDA_M = 200
 VISITAS_LUGAR_FRECUENTE = 3
+# Duracion promedio minima para que un lugar repetido cuente como "frecuente
+# sospechoso" en el score: distingue delivery rapido (legitimo) de estadia larga.
+DURACION_MIN_LUGAR_FRECUENTE_SEG = 45 * 60
 
 # Zonas conocidas cargadas desde json (con fallback en duro por si se borra)
 _ZONAS_JSON_PATH = Path(__file__).resolve().parent.parent.parent / "zonas.json"
@@ -498,7 +501,15 @@ def ranking_conductores(
         paradas_anom = int((canom["duracion_seg"] >= UMBRAL_PARADA_LARGA_SEG).sum()) if not canom.empty else 0
 
         clusters = clusters_por_conductor.get(conductor, [])
-        lugares_frec = sum(1 for cl in clusters if cl.get("visitas", 0) >= VISITAS_LUGAR_FRECUENTE)
+        # Lugar frecuente sospechoso: >=3 visitas Y duracion promedio >=45 min
+        # (filtra el delivery rapido que pasa seguido por el mismo punto).
+        lugares_frec = sum(
+            1
+            for cl in clusters
+            if cl.get("visitas", 0) >= VISITAS_LUGAR_FRECUENTE
+            and (cl.get("tiempo_total_seg", 0) / max(cl.get("visitas", 1), 1))
+            >= DURACION_MIN_LUGAR_FRECUENTE_SEG
+        )
 
         if not canom.empty:
             mask_fuera = canom.get("fuera_horario", pd.Series(False, index=canom.index)).astype(bool)
