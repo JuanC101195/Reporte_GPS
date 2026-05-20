@@ -10,6 +10,8 @@ import unicodedata
 
 import pandas as pd
 
+from src.validation import parse_dates
+
 EXPECTED_NORM = {"estado", "placa", "comienzo", "fin", "duracion", "conductor"}
 MESES = [
     "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -54,7 +56,8 @@ def build_periodo(df: pd.DataFrame) -> str:
     col_comienzo = _col_by_norm(df, "comienzo")
     if col_comienzo is None:
         return "Dashboard ejecutivo"
-    fechas = pd.to_datetime(df[col_comienzo], errors="coerce", dayfirst=True).dropna()
+    # Usa el mismo parser robusto que el loader (tolera fecha/hora pegadas).
+    fechas = parse_dates(df[col_comienzo].astype(str)).dropna()
     if fechas.empty:
         return "Dashboard ejecutivo"
     f_min = fechas.min()
