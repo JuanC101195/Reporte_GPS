@@ -19,11 +19,16 @@ def _normalize(text):
 
 
 def _rename_columns(df):
+    # Fallback lookup keyed by the space-stripped alias, so headers that arrive
+    # with their spaces collapsed (e.g. "Posiciondeparada") still map correctly.
+    nospace_map = {k.replace(" ", ""): v for k, v in ALIAS_MAP.items()}
     mapping = {}
     for col in df.columns:
         norm = _normalize(str(col))
         if norm in ALIAS_MAP:
             mapping[col] = ALIAS_MAP[norm]
+        elif norm.replace(" ", "") in nospace_map:
+            mapping[col] = nospace_map[norm.replace(" ", "")]
     return df.rename(columns=mapping)
 
 

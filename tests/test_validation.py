@@ -29,6 +29,23 @@ class TestParseDates:
         out = parse_dates(s)
         assert out.isna().all()
 
+    def test_glued_date_time(self):
+        # GPS export that dropped the space between date and time.
+        s = pd.Series(["11-05-202609:18:44", "11-05-202620:05:00"])
+        out = parse_dates(s)
+        assert out.iloc[0].year == 2026
+        assert out.iloc[0].month == 5
+        assert out.iloc[0].day == 11
+        assert out.iloc[0].hour == 9
+        assert out.iloc[1].hour == 20
+
+    def test_spaced_format_still_works_after_unglue(self):
+        # The normal spaced format must remain unaffected.
+        s = pd.Series(["04-05-2026 07:31:06"])
+        out = parse_dates(s)
+        assert out.iloc[0].hour == 7
+        assert out.iloc[0].minute == 31
+
 
 class TestValidateSchema:
     def test_all_required_columns(self):

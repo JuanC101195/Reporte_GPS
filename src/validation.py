@@ -7,8 +7,20 @@ import pandas as pd
 
 from .schema import CANONICAL_COLUMNS, DATE_FORMATS, VALID_STATES
 
+# Some GPS exports glue the date and time together (e.g. "11-05-202609:18:44"
+# instead of "11-05-2026 09:18:44"). Re-insert the missing space before the
+# HH:MM:SS time so the strict formats below still match.
+_GLUED_TIME = re.compile(r"(?<=\d)(\d{2}:\d{2}:\d{2})")
+
+
+def _unglue_datetime(series):
+    return series.map(
+        lambda v: _GLUED_TIME.sub(r" \1", v.strip()) if isinstance(v, str) else v
+    )
+
 
 def parse_dates(series):
+    series = _unglue_datetime(series)
     result = pd.Series([pd.NaT] * len(series), index=series.index)
     for fmt in DATE_FORMATS:
         mask = result.isna() & series.notna() & (series != "")
